@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!--
+  One-shot launch for live FastUMI visualization.
+
+  Brings up:
+    - Intel RealSense T265 driver (odom + IMU + fisheye)
+    - usb_cam node for the GoPro / webcam
+    - Path accumulator that turns odom into a growing trajectory line
+    - Static TF for the gripper TCP offset
+    - RViz preconfigured with all of the above
+
+  Toggle individual components with the args below; e.g. if you already
+  have the T265 launched elsewhere, run:
+    roslaunch fastumi_viz fastumi_viz.launch t265:=false
+-->
+<launch>
+  <arg name="t265"        default="true"  doc="launch RealSense T265 driver"/>
+  <arg name="usb_cam"     default="true"  doc="launch usb_cam (GoPro / webcam)"/>
+  <arg name="rviz"        default="true"  doc="open RViz with the FastUMI config"/>
+  <arg name="video_device" default="/dev/video0"/>
+  <arg name="image_width"  default="1280"/>
+  <arg name="image_height" default="720"/>
+  <arg name="pixel_format" default="yuyv"/>
+  <arg name="framerate"    default="30"/>
+
+  <!-- T265 odometry -->
+  <group if="$(arg t265)">
+    <include file="$(find realsense2_camera)/launch/rs_t265.launch">
+      <arg name="enable_fisheye1" value="true"/>
+      <arg name="enable_fisheye2" value="true"/>
+      <arg name="publish_odom_tf" value="true"/>
+    </include>
+  </group>
+
+  <!-- GoPro / USB camera -->
+  <group if="$(arg usb_cam)">
+    <node name="usb_cam" pkg="usb_cam" type="usb_cam_node" output="screen">
+      <param name="video_device" value="$(arg video_device)"/>
+      <param name="image_width"  value="$(arg image_width)"/>
+      <param name="image_height" value="$(arg image_height)"/>
+      <param name="pixel_format" value="$(arg pixel_format)"/>
+      <param name="framerate"    value="$(arg framerate)"/>
+      <param name="camera_frame_id" value="usb_cam"/>
+      <param name="io_method"    value="mmap"/>
+    </node>
+  </group>
+
+  <!-- Trajectory accumulator -->
+  <node name="odom_to_path" pkg="fastumi_viz" type="odom_to_path.py" output="screen">
+    <param name="odom_topic" value="/camera/odom/sample"/>
+    <param name="path_topic" value="/fastumi/trajectory"/>
+    <param name="frame_id"   value="camera_odom_frame"/>
+    <param name="min_dist"   value="0.005"/>
+    <param name="max_poses"  value="5000"/>
+  </node>
+
+  <!-- TCP offset (edit to match your gripper / config.json) -->
+  <node name="tcp_tf_broadcaster" pkg="fastumi_viz" type="tcp_tf_broadcaster.py" output="screen">
+    <param name="parent_frame" value="camera_pose_frame"/>
+    <param name="child_frame"  value="tcp_link"/>
+    <param name="offset_x"     value="0.00"/>
+    <param name="offset_y"     value="0.00"/>
+    <param name="offset_z"     value="0.10"/>
+  </node>
+
+  <!-- RViz -->
+  <group if="$(arg rviz)">
+    <node name="rviz" pkg="rviz" type="rviz"
+          args="-d $(find fastumi_viz)/rviz/fastumi.rviz" output="screen"/>
+  </group>
+</launch>

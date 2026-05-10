@@ -1,0 +1,47 @@
+services:
+  fastumi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USER_UID: "${UID:-1000}"
+        USER_GID: "${GID:-1000}"
+    image: fastumi:noetic
+    container_name: fastumi
+    hostname: fastumi
+    network_mode: host
+    ipc: host
+    pid: host
+    privileged: true          # easiest way to expose T265 / GoPro cleanly
+    stdin_open: true
+    tty: true
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - XAUTHORITY=/tmp/.docker.xauth
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ROS_MASTER_URI=http://localhost:11311
+      - ROS_HOSTNAME=localhost
+    volumes:
+      # Catkin workspace (persists across runs)
+      - ./workspace:/workspace
+      # Helper scripts (setup_lumos, setup_fastumi, entrypoint) — mounted
+      # read-only so updates on the host are visible without rebuilding.
+      - ./scripts:/opt/fastumi-docker-scripts:ro
+      # FastUMI Pro Lumos hardware SDK clone (contains xvsdk .debs, udev,
+      # install scripts). Override on the host with FASTUMI_SDK_DIR=...
+      - ${FASTUMI_SDK_DIR:-/home/autel001/Documents/FastUMI_Hardware_SDK}:/opt/fastumi_sdk:ro
+      # X11 / GUI (RViz etc.)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
+      # USB hot-plug for RealSense T265 / GoPro / XVisio tracker
+      - /dev:/dev
+      - /run/udev:/run/udev:ro
+      # Persist bash history between runs
+      - ./.bash_history:/home/fastumi/.bash_history
+    device_cgroup_rules:
+      - 'c 81:* rmw'      # video devices (GoPro USB / webcams)
+      - 'c 189:* rmw'     # USB bus (RealSense T265)
+    working_dir: /workspace
+    command: bash

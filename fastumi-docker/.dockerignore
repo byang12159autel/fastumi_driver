@@ -1,0 +1,14 @@
+workspace/build
+workspace/devel
+workspace/logs
+workspace/install
+workspace/**/__pycache__
+# Keep vendor/ in the build context so XVSDK_*amd64*.deb can be COPYed.
+!vendor/
+.git
+.gitignore
+.vscode
+.idea
+.bash_history
+*.swp
+*.swo

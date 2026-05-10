@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<!--
+  Live visualization for the FastUMI Pro Lumos (XVisio tracker, XVSDK 3.x).
+
+  The driver publishes:
+    /xv_sdk/<uuid>/slam/pose          xv_sdk/PoseStampedConfidence (500 Hz)
+    /xv_sdk/<uuid>/slam/trajectory    nav_msgs/Path                (10 Hz)
+    /xv_sdk/<uuid>/color_camera/image sensor_msgs/Image            (60 Hz)
+  but does NOT publish the live pose to /tf, so this launch also runs
+  pose_to_tf, which bridges the pose topic into a dynamic TF frame
+  (`lumos_frame`). tcp_link is attached to lumos_frame so it moves
+  with the tracker in RViz.
+
+  Change 'device_uuid' if the Lumos has a different serial.
+-->
+<launch>
+  <arg name="xv_sdk"      default="true"  doc="launch the XVSDK driver"/>
+  <arg name="rviz"        default="true"/>
+  <arg name="usb_cam"     default="false" doc="also launch an external GoPro/webcam"/>
+
+  <arg name="device_uuid" default="250801DR48FP25002624"
+       doc="serial-number namespace that xv_sdk publishes under"/>
+
+  <arg name="world_frame" default="$(arg device_uuid)/map_optical_frame"
+       doc="static SLAM origin frame published by xv_sdk"/>
+  <arg name="tracker_frame" default="lumos_frame"
+       doc="dynamic TF frame that follows the live SLAM pose"/>
+  <arg name="tcp_frame"   default="tcp_link"/>
+  <arg name="pose_topic"  default="/xv_sdk/$(arg device_uuid)/slam/pose"/>
+  <arg name="clamp_topic" default="/xv_sdk/$(arg device_uuid)/clamp/Data"/>
+
+  <arg name="video_device"  default="/dev/video0"/>
+  <arg name="image_width"   default="1280"/>
+  <arg name="image_height"  default="720"/>
+  <arg name="pixel_format"  default="yuyv"/>
+  <arg name="framerate"     default="30"/>
+
+  <!-- XVSDK driver -->
+  <group if="$(arg xv_sdk)">
+    <include file="$(find xv_sdk)/launch/xv_sdk.launch"/>
+  </group>
+
+  <!-- Despite what earlier comments claimed, the xv_sdk ROS wrapper does
+       NOT auto-start SLAM. The /slam/pose topic publishes at 500 Hz from
+       the moment the driver starts, but without /slam/start it is pure
+       IMU-only orientation: confidence stays at 0 and position is pinned
+       at the origin. Same for the clamp stream. So auto-call both here.
+       The rosservice tool (with the wait flag) blocks until the service
+       exists, then exits. -->
+  <arg name="auto_start_slam" default="true"
+       doc="call /xv_sdk/DEVICE_UUID/slam/start automatically on launch"/>
+  <node if="$(arg auto_start_slam)"
+        name="start_slam" pkg="rosservice" type="rosservice"
+        args="call --wait /xv_sdk/$(arg device_uuid)/slam/start {}"
+        output="screen"/>
+
+  <arg name="auto_start_clamp" default="true"
+       doc="call /xv_sdk/DEVICE_UUID/clamp/start automatically on launch"/>
+  <node if="$(arg auto_start_clamp)"
+        name="start_clamp" pkg="rosservice" type="rosservice"
+        args="call --wait /xv_sdk/$(arg device_uuid)/clamp/start {}"
+        output="screen"/>
+
+  <!-- Color camera is kept ON by default so RViz has an RGB feed.
+       Edge-mode SLAM runs on-device using fisheye keypoints, so the
+       60 Hz color stream does not interfere with tracking. Flip
+       auto_stop_color:=true only if you're on a tight USB bus and
+       want to save ~10 MB/s of bandwidth. -->
+  <arg name="auto_stop_color" default="false"
+       doc="stop /xv_sdk/DEVICE_UUID/color_camera on launch to free USB3"/>
+  <node if="$(arg auto_stop_color)"
+        name="stop_color_camera" pkg="rosservice" type="rosservice"
+        args="call --wait /xv_sdk/$(arg device_uuid)/color_camera/stop {}"
+        output="screen"/>
+
+  <!-- Bridge the /slam/pose topic into TF so RViz has a moving frame. -->
+  <node name="pose_to_tf" pkg="fastumi_viz" type="pose_to_tf.py" output="screen">
+    <param name="pose_topic"   value="$(arg pose_topic)"/>
+    <param name="parent_frame" value="$(arg world_frame)"/>
+    <param name="child_frame"  value="$(arg tracker_frame)"/>
+  </node>
+
+  <!-- Static offset from the Lumos body to the gripper TCP. Tune
+       offset_z to match your gripper flange -> contact distance. -->
+  <node name="tcp_tf_broadcaster" pkg="fastumi_viz" type="tcp_tf_broadcaster.py" output="screen">
+    <param name="parent_frame" value="$(arg tracker_frame)"/>
+    <param name="child_frame"  value="$(arg tcp_frame)"/>
+    <param name="offset_x"     value="0.00"/>
+    <param name="offset_y"     value="0.00"/>
+    <param name="offset_z"     value="0.10"/>
+  </node>
+
+  <!-- Render the gripper trigger value (xv_sdk/Clamp) as a pair of
+       parallel-jaw markers attached to the TCP frame, plus a
+       normalised Float32 on /gripper/value for rqt_plot. Tune
+       data_min/data_max once you know the resting / fully-squeezed
+       raw values (watch `rostopic echo` while actuating). -->
+  <arg name="clamp_markers" default="true"
+       doc="launch clamp_to_marker so the gripper is visible in RViz"/>
+  <arg name="clamp_data_min"   default="0.0"/>
+  <arg name="clamp_data_max"   default="1.0"/>
+  <arg name="clamp_max_opening" default="0.08"/>
+  <arg name="clamp_min_opening" default="0.00"/>
+  <arg name="clamp_invert"     default="true"
+       doc="flip sign so physically closing the trigger closes the jaws"/>
+  <node if="$(arg clamp_markers)"
+        name="clamp_to_marker" pkg="fastumi_viz" type="clamp_to_marker.py"
+        output="screen">
+    <param name="clamp_topic"  value="$(arg clamp_topic)"/>
+    <param name="tcp_frame"    value="$(arg tcp_frame)"/>
+    <param name="data_min"     value="$(arg clamp_data_min)"/>
+    <param name="data_max"     value="$(arg clamp_data_max)"/>
+    <param name="max_opening"  value="$(arg clamp_max_opening)"/>
+    <param name="min_opening"  value="$(arg clamp_min_opening)"/>
+    <param name="invert"       value="$(arg clamp_invert)"/>
+  </node>
+
+  <!-- Optional external camera (GoPro via USB, etc.) -->
+  <group if="$(arg usb_cam)">
+    <node name="usb_cam" pkg="usb_cam" type="usb_cam_node" output="screen">
+      <param name="video_device" value="$(arg video_device)"/>
+      <param name="image_width"  value="$(arg image_width)"/>
+      <param name="image_height" value="$(arg image_height)"/>
+      <param name="pixel_format" value="$(arg pixel_format)"/>
+      <param name="framerate"    value="$(arg framerate)"/>
+      <param name="camera_frame_id" value="usb_cam"/>
+      <param name="io_method"    value="mmap"/>
+    </node>
+  </group>
+
+  <group if="$(arg rviz)">
+    <node name="rviz" pkg="rviz" type="rviz"
+          args="-d $(find fastumi_viz)/rviz/lumos.rviz" output="screen"/>
+  </group>
+</launch>

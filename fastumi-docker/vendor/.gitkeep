@@ -1,0 +1,9 @@
+Drop the FastUMI Pro Lumos XVSDK .deb here before `docker build` to bake it
+into the image (recommended). Example:
+
+    cp ~/Documents/FastUMI_Hardware_SDK/xv/sdk/20260312/XVSDK_focal_amd64.deb \
+       vendor/
+
+If you leave this directory empty, you can still install the SDK from inside
+the running container with `bash /opt/fastumi_sdk_repo/../scripts/setup_lumos.sh`
+— it will use the .deb from the mounted FastUMI_Hardware_SDK clone instead.

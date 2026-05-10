@@ -1,0 +1,179 @@
+Panels:
+  - Class: rviz/Displays
+    Help Height: 70
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /Left Tracker1
+        - /Right Tracker1
+        - /Left TCP1
+        - /Right TCP1
+      Splitter Ratio: 0.5
+    Tree Height: 650
+  - Class: rviz/Selection
+    Name: Selection
+  - Class: rviz/Tool Properties
+    Name: Tool Properties
+  - Class: rviz/Views
+    Name: Views
+
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 0.05
+      Class: rviz/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Line Style: { Line Width: 0.01, Value: Lines }
+      Name: Grid
+      Normal Cell Count: 0
+      Offset: { X: 0, Y: 0, Z: 0 }
+      Plane: XY
+      Plane Cell Count: 40
+      Reference Frame: <Fixed Frame>
+      Value: true
+
+    - Class: rviz/TF
+      Enabled: true
+      Frame Timeout: 15
+      Frames: { All Enabled: true }
+      Marker Scale: 0.1
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Update Interval: 0
+      Value: true
+
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 0; 220; 255
+      Enabled: true
+      Head Diameter: 0.0
+      Head Length: 0.0
+      Length: 0.3
+      Line Style: Billboards
+      Line Width: 0.006
+      Name: Left Trajectory
+      Offset: { X: 0, Y: 0, Z: 0 }
+      Pose Style: None
+      Queue Size: 10
+      Topic: /xv_sdk/250801DR48FP25002612/slam/trajectory
+      Unreliable: false
+      Value: true
+
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 255; 180; 0
+      Enabled: true
+      Head Diameter: 0.0
+      Head Length: 0.0
+      Length: 0.3
+      Line Style: Billboards
+      Line Width: 0.006
+      Name: Right Trajectory
+      Offset: { X: 0, Y: 0, Z: 0 }
+      Pose Style: None
+      Queue Size: 10
+      Topic: /xv_sdk/250801DR48FP25002624/slam/trajectory
+      Unreliable: false
+      Value: true
+
+    - Alpha: 1
+      Class: rviz/Axes
+      Enabled: true
+      Length: 0.08
+      Name: Left Tracker
+      Radius: 0.006
+      Reference Frame: lumos_left_frame
+      Value: true
+
+    - Alpha: 1
+      Class: rviz/Axes
+      Enabled: true
+      Length: 0.08
+      Name: Right Tracker
+      Radius: 0.006
+      Reference Frame: lumos_right_frame
+      Value: true
+
+    - Alpha: 1
+      Class: rviz/Axes
+      Enabled: true
+      Length: 0.06
+      Name: Left TCP
+      Radius: 0.005
+      Reference Frame: tcp_link_left
+      Value: true
+
+    - Alpha: 1
+      Class: rviz/Axes
+      Enabled: true
+      Length: 0.06
+      Name: Right TCP
+      Radius: 0.005
+      Reference Frame: tcp_link_right
+      Value: true
+
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /gripper/left/markers
+      Name: Left Gripper
+      Namespaces: { All Enabled: true }
+      Queue Size: 100
+      Value: true
+
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /gripper/right/markers
+      Name: Right Gripper
+      Namespaces: { All Enabled: true }
+      Queue Size: 100
+      Value: true
+
+  Enabled: true
+  Global Options:
+    Background Color: 32; 32; 36
+    Default Light: true
+    Fixed Frame: world
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+      Hide Inactive Objects: true
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+    - Class: rviz/FocusCamera
+    - Class: rviz/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 1.4
+      Focal Point: { X: 0, Y: 0, Z: 0 }
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.005
+      Pitch: 0.5
+      Target Frame: <Fixed Frame>
+      Yaw: 0.785
+    Saved: ~
+
+Window Geometry:
+  Displays: { collapsed: false }
+  Height: 900
+  Hide Left Dock: false
+  Hide Right Dock: false
+  QMainWindow State: ""
+  Selection: { collapsed: false }
+  Tool Properties: { collapsed: false }
+  Views: { collapsed: false }
+  Width: 1600
+  X: 60
+  Y: 30

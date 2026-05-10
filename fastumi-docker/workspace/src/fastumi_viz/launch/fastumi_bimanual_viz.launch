@@ -1,0 +1,150 @@
+<?xml version="1.0"?>
+<!--
+  Bimanual live visualization for the FastUMI Pro Lumos (XVisio tracker,
+  XVSDK 3.x), used as the "is my device OK?" check before wiring teleop
+  into MuJoCo or the R1Pro. Spins up the XVSDK driver once (it enumerates
+  both trackers), bridges each /slam/pose topic into TF, attaches a TCP
+  frame + gripper jaw markers per tracker, and anchors both devices'
+  map_optical_frame under a synthetic `world` frame with a ±0.3 m X
+  offset so RViz can show both trackers at once. The `world` frame is a
+  visualization-only convenience — the teleop pipeline (fastumi_tcp_*,
+  fastumi_r1pro_teleop_*.py) does not depend on it.
+
+  Default UUIDs are the pair physically on this host right now:
+    LEFT  = 250801DR48FP25002612
+    RIGHT = 250801DR48FP25002624
+  Original project pair (swap back in when those trackers are plugged):
+    LEFT  = 250801DR48FP25002692
+    RIGHT = 250801DR48FP25002313
+
+  Override on the command line, e.g.:
+    roslaunch fastumi_viz fastumi_bimanual_viz.launch \
+        left_uuid:=250801DR48FP25009999 \
+        right_uuid:=250801DR48FP25008888
+-->
+<launch>
+  <arg name="xv_sdk"   default="true"  doc="launch the XVSDK driver"/>
+  <arg name="rviz"     default="true"/>
+
+  <arg name="left_uuid"  default="250801DR48FP25002612"
+       doc="serial-number namespace of the LEFT Lumos tracker"/>
+  <arg name="right_uuid" default="250801DR48FP25002624"
+       doc="serial-number namespace of the RIGHT Lumos tracker"/>
+
+  <arg name="world_frame"     default="world"
+       doc="visualization-only anchor for both devices' map frames"/>
+  <arg name="left_map_frame"  default="$(arg left_uuid)/map_optical_frame"/>
+  <arg name="right_map_frame" default="$(arg right_uuid)/map_optical_frame"/>
+
+  <arg name="left_tracker_frame"  default="lumos_left_frame"/>
+  <arg name="right_tracker_frame" default="lumos_right_frame"/>
+  <arg name="left_tcp_frame"      default="tcp_link_left"/>
+  <arg name="right_tcp_frame"     default="tcp_link_right"/>
+
+  <arg name="left_pose_topic"   default="/xv_sdk/$(arg left_uuid)/slam/pose"/>
+  <arg name="right_pose_topic"  default="/xv_sdk/$(arg right_uuid)/slam/pose"/>
+  <arg name="left_clamp_topic"  default="/xv_sdk/$(arg left_uuid)/clamp/Data"/>
+  <arg name="right_clamp_topic" default="/xv_sdk/$(arg right_uuid)/clamp/Data"/>
+
+  <!-- TCP offset (Lumos body -> gripper tip). Matches lumos_viz.launch. -->
+  <arg name="tcp_offset_z" default="0.10"/>
+
+  <!-- Gripper trigger mapping (see clamp_to_marker.py). Tune once you
+       see the raw values on `rostopic echo /xv_sdk/<uuid>/clamp/Data`. -->
+  <arg name="clamp_data_min"     default="0.0"/>
+  <arg name="clamp_data_max"     default="1.0"/>
+  <arg name="clamp_max_opening"  default="0.08"/>
+  <arg name="clamp_min_opening"  default="0.00"/>
+  <arg name="clamp_invert"       default="true"/>
+
+  <!-- XVSDK driver (enumerates ALL plugged-in trackers). -->
+  <group if="$(arg xv_sdk)">
+    <include file="$(find xv_sdk)/launch/xv_sdk.launch"/>
+  </group>
+
+  <!-- IMPORTANT: SLAM + clamp are started by xv_sdk/config/default.yaml
+       (auto_start: true for both UUIDs). Issuing *additional* /slam/start
+       or /clamp/start calls here crashes the XVSDK runtime with a
+       INT64_MIN host timestamp (the driver's startup state machine isn't
+       re-entrant on two concurrent devices). color_camera is also set
+       auto_start: false in the yaml so we don't need to stop it here.
+
+       If you point the launch at a UUID not listed in default.yaml, add
+       a device block to default.yaml (mirror one of the existing ones)
+       rather than enabling these rosservice calls.
+
+       Left as no-op args so legacy callers don't error on unknown args. -->
+  <arg name="auto_start_slam"  default="false"/>
+  <arg name="auto_start_clamp" default="false"/>
+  <arg name="auto_stop_color"  default="false"/>
+
+  <!-- Visualization-only static TFs: anchor each device's map under
+       `world` with a ±0.3 m X offset so both trackers render side-by-
+       side in RViz. Teleop does NOT use these. -->
+  <node name="world_to_left_map"
+        pkg="tf2_ros" type="static_transform_publisher"
+        args="-0.3 0 0 0 0 0 $(arg world_frame) $(arg left_map_frame)"/>
+  <node name="world_to_right_map"
+        pkg="tf2_ros" type="static_transform_publisher"
+        args="0.3 0 0 0 0 0 $(arg world_frame) $(arg right_map_frame)"/>
+
+  <!-- Bridge /slam/pose topics into TF (per device). -->
+  <node name="pose_to_tf_left" pkg="fastumi_viz" type="pose_to_tf.py" output="screen">
+    <param name="pose_topic"   value="$(arg left_pose_topic)"/>
+    <param name="parent_frame" value="$(arg left_map_frame)"/>
+    <param name="child_frame"  value="$(arg left_tracker_frame)"/>
+  </node>
+  <node name="pose_to_tf_right" pkg="fastumi_viz" type="pose_to_tf.py" output="screen">
+    <param name="pose_topic"   value="$(arg right_pose_topic)"/>
+    <param name="parent_frame" value="$(arg right_map_frame)"/>
+    <param name="child_frame"  value="$(arg right_tracker_frame)"/>
+  </node>
+
+  <!-- Static TCP offsets (per device). -->
+  <node name="tcp_tf_left" pkg="fastumi_viz" type="tcp_tf_broadcaster.py" output="screen">
+    <param name="parent_frame" value="$(arg left_tracker_frame)"/>
+    <param name="child_frame"  value="$(arg left_tcp_frame)"/>
+    <param name="offset_x"     value="0.00"/>
+    <param name="offset_y"     value="0.00"/>
+    <param name="offset_z"     value="$(arg tcp_offset_z)"/>
+  </node>
+  <node name="tcp_tf_right" pkg="fastumi_viz" type="tcp_tf_broadcaster.py" output="screen">
+    <param name="parent_frame" value="$(arg right_tracker_frame)"/>
+    <param name="child_frame"  value="$(arg right_tcp_frame)"/>
+    <param name="offset_x"     value="0.00"/>
+    <param name="offset_y"     value="0.00"/>
+    <param name="offset_z"     value="$(arg tcp_offset_z)"/>
+  </node>
+
+  <!-- Gripper jaw markers + normalised Float32 (per device), attached to
+       each device's TCP frame. Published under separate /gripper/{left,
+       right}/ namespaces so RViz can show both at once and rqt_plot can
+       distinguish them. -->
+  <node name="clamp_to_marker_left" pkg="fastumi_viz" type="clamp_to_marker.py" output="screen">
+    <param name="clamp_topic"  value="$(arg left_clamp_topic)"/>
+    <param name="tcp_frame"    value="$(arg left_tcp_frame)"/>
+    <param name="marker_topic" value="/gripper/left/markers"/>
+    <param name="value_topic"  value="/gripper/left/value"/>
+    <param name="data_min"     value="$(arg clamp_data_min)"/>
+    <param name="data_max"     value="$(arg clamp_data_max)"/>
+    <param name="max_opening"  value="$(arg clamp_max_opening)"/>
+    <param name="min_opening"  value="$(arg clamp_min_opening)"/>
+    <param name="invert"       value="$(arg clamp_invert)"/>
+  </node>
+  <node name="clamp_to_marker_right" pkg="fastumi_viz" type="clamp_to_marker.py" output="screen">
+    <param name="clamp_topic"  value="$(arg right_clamp_topic)"/>
+    <param name="tcp_frame"    value="$(arg right_tcp_frame)"/>
+    <param name="marker_topic" value="/gripper/right/markers"/>
+    <param name="value_topic"  value="/gripper/right/value"/>
+    <param name="data_min"     value="$(arg clamp_data_min)"/>
+    <param name="data_max"     value="$(arg clamp_data_max)"/>
+    <param name="max_opening"  value="$(arg clamp_max_opening)"/>
+    <param name="min_opening"  value="$(arg clamp_min_opening)"/>
+    <param name="invert"       value="$(arg clamp_invert)"/>
+  </node>
+
+  <group if="$(arg rviz)">
+    <node name="rviz" pkg="rviz" type="rviz"
+          args="-d $(find fastumi_viz)/rviz/bimanual.rviz" output="screen"/>
+  </group>
+</launch>

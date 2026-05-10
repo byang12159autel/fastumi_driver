@@ -1,0 +1,61 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# --- Catkin / ROS workspace artifacts ---
+fastumi-docker/workspace/build/
+fastumi-docker/workspace/devel/
+fastumi-docker/workspace/install/
+fastumi-docker/workspace/logs/
+*.bag
+*.bag.active
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+CMakeLists.txt.user
+CMakeLists.txt.user.*
+
+# --- Claude Code session state ---
+.claude/
+
+# --- Local logs / runtime ---
+*.log
+.ros/
+roscore.log
+
+# --- License / cert files ---
+*.xvcd
+
+# --- VS Code Server runtime FIFOs ---
+vscSrvRfifo
+vscSrvWfifo
+
+# --- Local test artifacts ---
+viewer_test.py
+slam_watcher.py
+dual_watcher.py
+
+# --- Large data / recordings (uncomment if needed) ---
+# data/
+# recordings/
+# *.mp4
+# *.avi

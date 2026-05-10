@@ -1,0 +1,12 @@
+workspace/build/
+workspace/devel/
+workspace/install/
+workspace/logs/
+workspace/.catkin_tools/
+workspace/**/__pycache__/
+# Vendor blobs (XVSDK .debs etc.) are large and license-restricted.
+vendor/*
+!vendor/.gitkeep
+.bash_history
+*.swp
+*.swo

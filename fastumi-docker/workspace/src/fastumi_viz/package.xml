@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>fastumi_viz</name>
+  <version>0.1.0</version>
+  <description>
+    Live RViz visualization helpers for FastUMI data collection:
+    accumulates the T265 odometry into a trajectory Path and broadcasts
+    the static T265 -> TCP transform so you can see the actual gripper
+    tip (not just the tracker) move in RViz.
+  </description>
+  <maintainer email="you@example.com">FastUMI user</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
+  <exec_depend>realsense2_camera</exec_depend>
+  <exec_depend>usb_cam</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>image_transport</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>xv_sdk</exec_depend>
+</package>

@@ -1,0 +1,3 @@
+[submodule "FastUMI_Hardware_SDK"]
+	path = FastUMI_Hardware_SDK
+	url = https://github.com/FastUMIData/FastUMI_Hardware_SDK.git
