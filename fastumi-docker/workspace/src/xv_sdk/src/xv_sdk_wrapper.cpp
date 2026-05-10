@@ -2045,6 +2045,15 @@ void RosDevice::publishSlamFunc()
         std::lock_guard<std::mutex> guard(m_slamMutex);
         pose = m_slamPoseDeque.front();
         m_slamPoseDeque.pop_front();
+        if(m_poseDeque.size() > SLAM_PATH_MAX_LENGTH)
+        {
+          m_poseDeque.pop_front();
+        }
+        {
+          geometry_msgs::PoseStamped this_ps;
+          xvPose2PoseStamped(pose, getFrameId("map_optical_frame"), this_ps);
+          m_poseDeque.push_back(this_ps);
+        }
       }
 
       if(m_publisher_slam_pose)
@@ -2058,10 +2067,8 @@ void RosDevice::publishSlamFunc()
 
       
     }
-    else
-    {
-      std::this_thread::sleep_for(std::chrono::microseconds(100));
-    }
+      
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
 }
 
@@ -2075,13 +2082,13 @@ void RosDevice::publishSlamPath()
       slamPath.header.stamp = ros::Time::now();//.fromSec(xvPose.hostTimestamp() > 0.1 ? xvPose.hostTimestamp() : 0.1);
       slamPath.header.frame_id = getFrameId("map_optical_frame");
       {
-        std::lock_guard<std::mutex> guard(m_slamPuPathMutex);
+        std::lock_guard<std::mutex> guard(m_slamMutex);
         slamPath.poses.assign(m_poseDeque.begin(), m_poseDeque.end());
       }
       // toRosPoseStampedRetNavmsgs(poseDeque, slamPath);
       m_publisher_slam_path.publish(slamPath);
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
 }
 
@@ -2092,9 +2099,7 @@ void RosDevice::publishImuFunc()
     if(!m_imuDeque.empty())
     {
       Imu xvImu;
-      // if(pubCount++ % 500 == 0)
       {
-        // std::cout<<m_rosNamespace<<" imu pus fps:"<<imuPubFps.fps()<<std::endl;
         std::lock_guard<std::mutex> guard(m_imuMutex);
         xvImu = m_imuDeque.front();
         m_imuDeque.pop_front();
@@ -2115,10 +2120,7 @@ void RosDevice::publishImuFunc()
       rosImu.linear_acceleration_covariance = {lacov,0,0,  0,lacov,0,  0,0,lacov}; /// row major
       m_publisher_imuSensor_dataRaw.publish(rosImu);
     }
-    else
-    {
-      std::this_thread::sleep_for(std::chrono::microseconds(100));
-    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
   }
 }
@@ -2217,19 +2219,6 @@ void RosDevice::init()
       auto data = pose;
       m_slamPoseDeque.push_back(data);
       }
-
-        if(m_poseDeque.size() > SLAM_PATH_MAX_LENGTH)
-        {
-          std::lock_guard<std::mutex> guard(m_slamPuPathMutex);
-          m_poseDeque.pop_front();
-        }
-        {
-          geometry_msgs::PoseStamped this_ps;
-          xvPose2PoseStamped(pose, getFrameId("map_optical_frame"), this_ps);
-          std::lock_guard<std::mutex> guard(m_slamPuPathMutex);
-          m_poseDeque.push_back(this_ps);
-        }
-
     // #ifdef ENABLE_SLAM_POSE_FACTOR_CONVERT
     //   Pose updatePose = m_xvDevice->slam()->poseScaleCalibration(pose);
     // #else

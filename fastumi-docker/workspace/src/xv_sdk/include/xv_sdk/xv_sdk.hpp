@@ -132,12 +132,8 @@ private:
 
   FpsCount fefps;
   FpsCount imufps;
-  FpsCount imuPubFps;
-  int pubCount = 1;
   FpsCount slamfps;
-  FpsCount slamPubfps;
-  int slamPubCount = 1;
-  int k1 = 1;
+
   /**
    * SLAM
    */
@@ -166,7 +162,6 @@ private:
   std::thread m_slam_publish_thread;
   std::deque<Pose> m_slamPoseDeque;
   std::mutex m_slamMutex;
-  std::mutex m_slamPuPathMutex;
   void publishSlamFunc();
   std::thread m_slam_path_thread;
   void publishSlamPath();
