@@ -24,4 +24,14 @@ if [ -f "/workspace/devel/setup.bash" ]; then
     source "/workspace/devel/setup.bash" --extend
 fi
 
+# Install XVSDK on first launch if missing. The .deb lives on the host
+# bind-mount /opt/fastumi_sdk so it survives image rebuilds; libxvsdk.so
+# in /usr/lib does NOT survive `--rm`, so re-run setup_lumos when the
+# library is gone. setup_lumos itself is idempotent and quick on no-op.
+if [ ! -f /usr/lib/libxvsdk.so ] && [ -d /opt/fastumi_sdk/xv/sdk ]; then
+    echo "[entrypoint] XVSDK not installed, running setup_lumos ..."
+    /usr/local/bin/setup_lumos || \
+        echo "[entrypoint] setup_lumos failed; drop into shell to debug."
+fi
+
 exec "$@"
