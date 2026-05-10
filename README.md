@@ -84,8 +84,12 @@ ROS2 topics /fastumi_teleop/*           CameraData.images / .other_sensors
 
 ## First-time setup (do once per machine)
 
+The commands below assume `$FASTUMI_DRIVER` points at wherever you cloned
+this repo. Set it once per shell (or add to `~/.bashrc`):
+
 ```bash
-cd ~/fastumi_driver && git submodule update --init --recursive
+export FASTUMI_DRIVER=/path/to/fastumi_driver   # e.g. ~/fastumi_driver, ~/Downloads/fastumi_driver, ...
+cd "$FASTUMI_DRIVER" && git submodule update --init --recursive
 ```
 
 ### 1. Install XVisio udev rule on the host
@@ -95,7 +99,7 @@ tracker. The container inherits the host's USB device permissions even
 with `--privileged`.
 
 ```bash
-sudo cp ~/Downloads/fastumi_driver/fastumi-docker/scripts/99-xvisio.rules \
+sudo cp "$FASTUMI_DRIVER/fastumi-docker/scripts/99-xvisio.rules" \
         /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger
@@ -111,7 +115,7 @@ ls -l /dev/bus/usb/003/<NN>   # group plugdev / video / 666, NOT root-only
 ### 2. Build the docker container
 
 ```bash
-cd ~/Downloads/fastumi_driver/fastumi-docker
+cd "$FASTUMI_DRIVER/fastumi-docker"
 ./run.sh
 ```
 
@@ -164,7 +168,7 @@ done'
 export FASTUMI_SERIAL_LEFT=250801DR48FP25002333   # the UUID from step 2
 export FASTUMI_SERIAL_RIGHT=                       # empty if only one tracker
 source /opt/ros/humble/setup.bash
-python3 ~/Downloads/fastumi_driver/Fastumi/launch_fastumi_ros2.py
+python3 "$FASTUMI_DRIVER/Fastumi/launch_fastumi_ros2.py"
 ```
 
 What it does:
